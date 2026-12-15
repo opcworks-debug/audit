@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engine Validasi Alokasi Manpower</title>
+<style>
+:root{--bg:#eef2ef;--card:#fbfcfb;--ink:#13231f;--mute:#5d6e68;--line:#d5ddd9;--c1:#0f766e;--c2:#d98e04;--c3:#c8553d;--c4:#4f5fb3;--gbg:#cfe9e2;--mbg:#f6e4b5;--lbg:#f3cfc5;--nbg:#e6ebe8;--ibg:#dde3f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1815;--card:#16231f;--ink:#e6efeb;--mute:#93a69f;--line:#27382f;--c1:#2dd4bf;--c2:#f2b33d;--c3:#f08a72;--c4:#8f9df0;--gbg:#17463f;--mbg:#54420f;--lbg:#5c2e24;--nbg:#1d2b26;--ibg:#263057;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:16px 20px 48px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.brand{font-weight:700;font-size:1rem}.brand small{font-weight:400;color:var(--mute);margin-left:8px;font-size:.78rem}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.btn{display:inline-block;font:inherit;font-size:.8rem;font-weight:500;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;user-select:none}
+.btn.pri{background:var(--c1);border-color:var(--c1);color:#fff}
+.btn:focus-visible,.seg button:focus-visible,summary:focus-visible{outline:2px solid var(--c2);outline-offset:2px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
+[hidden]{display:none!important}
+h1{font-size:1.4rem;margin:4px 0 2px;letter-spacing:-.01em}h2{font-size:.95rem;margin:0 0 2px}
+.sub,.note{color:var(--mute);margin:0 0 12px;font-size:.85rem}
+.drop{border:2px dashed var(--line);border-radius:16px;padding:40px 20px;text-align:center;background:var(--card)}
+.drop.over{border-color:var(--c1);background:var(--gbg)}
+.drop b{display:block;font-size:1.05rem;margin-bottom:4px}.drop p{margin:4px 0;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;min-width:0}
+.card>p{margin:0 0 10px;color:var(--mute);font-size:.82rem}
+.hero{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-bottom:14px}
+.kpi small{color:var(--mute);font-size:.78rem}.kpi b{display:block;font-size:1.7rem;letter-spacing:-.02em;margin:2px 0;line-height:1.15}.kpi span{font-size:.8rem;color:var(--mute)}
+.two{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.82rem}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--mute);font-size:.75rem}
+th:first-child,td:first-child{text-align:center;width:34px}th:nth-child(2),td:nth-child(2){text-align:left}
+tr.off td{color:var(--mute);opacity:.6}tr.tot td{font-weight:700;border-top:2px solid var(--line);border-bottom:0}
+td.hl{font-weight:700;color:var(--c1)}
+.pill{display:inline-block;font-size:.7rem;font-weight:600;padding:1px 8px;border-radius:99px;margin:0 2px}
+.pill.bad{background:var(--lbg)}.pill.warn{background:var(--mbg)}.pill.info{background:var(--ibg)}.pill.ok{background:var(--gbg)}.pill.mut{background:var(--nbg);color:var(--mute)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:10px}
+.seg button{font:inherit;font-size:.78rem;padding:5px 11px;border:0;background:var(--card);color:var(--mute);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--c1);color:#fff}
+select{font:inherit;font-size:.8rem;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);max-width:100%}
+.hb{display:grid;grid-template-columns:96px 1fr 58px;gap:8px;align-items:center;margin:6px 0;font-size:.8rem}
+.hb>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hb b{text-align:right}
+.hb .tr{height:16px;background:var(--nbg);border-radius:4px}.hb i{display:block;height:100%;background:var(--c1);border-radius:4px}
+svg.ch{width:100%;height:auto;display:block}svg.ch text{fill:var(--mute);font-size:9px}svg.ch .b{fill:var(--c1)}svg.ch .z{fill:var(--line)}svg.ch line{stroke:var(--line)}
+.f{border-top:1px solid var(--line);padding:10px 0}.f:first-of-type{border-top:0}
+.f summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:flex-start}
+.f summary::-webkit-details-marker{display:none}.f .t{flex:1}.f .sh{display:block;color:var(--mute);font-size:.76rem;margin-top:2px}
+.f .body{margin:8px 0 0 0;font-size:.8rem;color:var(--mute)}
+.f ul{margin:6px 0 0;padding-left:18px}.f li{margin:2px 0;color:var(--ink)}
+.dt>summary{cursor:pointer;font-weight:600;padding:6px 0}
+.dtb{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin:8px 0 4px}
+.dtb h3{font-size:.78rem;margin:0 0 4px;color:var(--mute)}
+.strip{display:grid;grid-template-columns:repeat(31,minmax(18px,1fr));gap:2px}.strip div{font-size:.62rem;text-align:center;padding:3px 0;border-radius:3px;background:var(--nbg)}.strip div.on{background:var(--gbg)}
+footer{margin-top:20px;color:var(--mute);font-size:.76rem}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:9;max-width:min(520px,calc(100vw - 32px));padding:10px 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:.85rem;box-shadow:0 6px 24px rgba(0,0,0,.28);cursor:pointer}
+#toast.err{background:var(--c3)}#toast.ok{background:var(--c1)}
+@media (max-width:700px){.two{grid-template-columns:1fr}.hb{grid-template-columns:76px 1fr 52px}.kpi b{font-size:1.4rem}}
+</style>
+</head>
+<body>
+<div class="wrap" id="drop">
+  <div class="bar">
+    <div class="brand">Engine Validasi Alokasi Manpower<small>rata-rata dan audit dari file Excel</small></div>
+    <div class="actions">
+      <label class="btn pri" for="file" tabindex="0" role="button" id="pick">Pilih file Excel</label>
+      <button class="btn" id="csv" hidden>Unduh CSV</button>
+      <input class="vh" type="file" id="file" accept=".xlsx,.xlsm">
+    </div>
+  </div>
+
+  <section class="drop" id="empty">
+    <b>Seret file Alokasi Manpower (.xlsx) ke sini</b>
+    <p>atau klik <em>Pilih file Excel</em> di kanan atas. Hasil rata-rata langsung muncul.</p>
+    <p>File dibaca di browser Anda dan tidak dikirim ke server mana pun.</p>
+  </section>
+
+  <div id="out" hidden>
+    <h1>Hasil validasi</h1>
+    <p class="sub" id="meta"></p>
+    <section class="hero" id="hero"></section>
+    <section class="card"><h2>Rata-rata manpower per sheet</h2>
+      <p>Dihitung ulang dari kolom tanggal pada setiap sheet. Centang atau hilangkan centang untuk menentukan sheet yang masuk ke total.</p>
+      <div class="scroll" id="tbl"></div>
+      <details class="dt" style="margin-top:8px"><summary>Cara menghitung</summary>
+        <p class="note" style="margin-top:6px"><b>Hari-orang</b>: jumlah seluruh tanda 1 pada kolom tanggal (semua cost center dan shift). <b>MP per hari</b>: hari-orang pada tanggal itu. <b>Rata-rata MP per hari kerja</b>: hari-orang dibagi jumlah hari yang MP-nya lebih dari 0. <b>Rata-rata MP per hari kalender</b>: hari-orang dibagi jumlah hari pada periode. <b>Rata-rata hari kerja per orang</b>: hari-orang dibagi jumlah orang di sheet. Orang tanpa nama yang punya tanda kehadiran tetap dihitung sebagai satu orang.</p>
+      </details>
+    </section>
+    <section class="two">
+      <div class="card"><h2>Perbandingan antar sheet</h2><p>Rata-rata MP per hari</p>
+        <div class="seg" id="basis"><button data-b="active" aria-pressed="true">Per hari kerja</button><button data-b="cal" aria-pressed="false">Per hari kalender</button></div>
+        <div id="bars"></div></div>
+      <div class="card"><h2>MP per hari</h2><p>Jumlah orang yang tercatat bekerja pada tiap tanggal</p>
+        <select id="dsel" aria-label="Pilih sheet untuk grafik harian"></select><div id="daily" style="margin-top:8px"></div></div>
+    </section>
+    <section class="card" id="audit"></section>
+    <section class="card"><h2>Detail per sheet</h2><p>Buka satu sheet untuk melihat rincian per cost center, DL/IDL, shift, dan karyawan.</p><div id="detail"></div></section>
+  </div>
+  <footer>Mesin validasi membaca file langsung di browser. Tidak ada data yang dikirim atau disimpan di server.</footer>
+</div>
+<div id="toast" hidden></div>
+
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="engine.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const E=window.OPCEngine;
+const fmt=v=>(Math.round(v*100)/100).toString().replace('.',',');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SEV={bad:'Perlu diperbaiki',warn:'Perlu dicek',info:'Info',ok:'Lolos'};
+let R=null,incl=new Set(),basis='active',dsel='__all';
+
+function toast(m,t){const e=$('toast');e.textContent=m;e.className=t||'';e.hidden=false;clearTimeout(toast.t);e.onclick=()=>{e.hidden=true};if(t!=='info')toast.t=setTimeout(()=>{e.hidden=true},t==='err'?12000:6000)}
+
+async function handle(f){
+  if(!f)return;
+  if(!/\.(xlsx|xlsm)$/i.test(f.name)){toast('Format harus .xlsx atau .xlsm','err');return}
+  toast('Membaca '+f.name+'...','info');
+  try{
+    await new Promise(r=>setTimeout(r,30));
+    const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellFormula:true});
+    R=E.analyzeWorkbook(wb,f.name);
+    if(!R.sheets.length)throw new Error('Tidak ada sheet alokasi manpower (dengan header "Nama Karyawan" dan kolom tanggal).');
+    incl=new Set(R.sheets.filter(s=>!s.autoExclude).map(s=>s.name));
+    dsel='__all';basis='active';
+    $('empty').hidden=true;$('out').hidden=false;$('csv').hidden=false;
+    draw();toast('Selesai: '+R.sheets.length+' sheet dibaca','ok');
+  }catch(e){toast('Gagal membaca file: '+e.message,'err')}
+}
+
+function dayLabels(s){
+  const p=R.period,flip=s.days.findIndex((d,i)=>i>0&&d<s.days[i-1]);
+  return s.days.map((d,i)=>p&&flip>0?d+' '+(i<flip?p.startMonth:p.endMonth):String(d));
+}
+function sel(){return R.sheets.filter(s=>incl.has(s.name))}
+
+function draw(){
+  const A=E.aggregate(sel()),p=R.period;
+  $('meta').innerHTML=esc(R.file)+' &middot; '+(p?'periode '+p.startDay+' '+p.startMonth+' sampai '+p.endDay+' '+p.endMonth+' (dari '+p.source+')':'periode tidak terbaca')+' &middot; '+R.sheets.length+' sheet dibaca'+(R.hidden.length?', '+R.hidden.length+' sheet tersembunyi dilewati':'')+(R.ignored.length?', '+R.ignored.length+' sheet bukan alokasi diabaikan':'');
+  const n={bad:0,warn:0,info:0};R.grouped.forEach(g=>n[g.sev]++);
+  $('hero').innerHTML=A?[
+    ['Rata-rata MP per hari kerja',fmt(A.avgActive),'dari '+A.activeDays+' hari yang ada pekerjanya (total sheet tercentang)'],
+    ['Rata-rata MP per hari kalender',fmt(A.avgCal),'dibagi '+A.days+' hari pada periode'],
+    ['Total hari-orang',A.manDays.toLocaleString('id-ID'),A.headcount+' orang, rata-rata '+fmt(A.avgPerPerson)+' hari per orang'],
+    ['Temuan audit',n.bad+n.warn+n.info,n.bad+' perlu diperbaiki, '+n.warn+' perlu dicek, '+n.info+' info']
+  ].map(k=>'<div class="card kpi"><small>'+k[0]+'</small><b>'+k[1]+'</b><span>'+k[2]+'</span></div>').join(''):'<div class="card">Tidak ada sheet yang dipilih.</div>';
+
+  let h='<table><thead><tr><th></th><th>Sheet</th><th>Orang (MP)</th><th>Hari-orang</th><th>Hari kerja per orang</th><th>MP per hari kerja</th><th>MP per hari kalender</th><th>Hari aktif</th><th>MP tertinggi</th><th>Temuan</th></tr></thead><tbody>';
+  R.sheets.forEach(s=>{
+    const on=incl.has(s.name),c={bad:0,warn:0};s.checks.forEach(x=>{if(c[x.sev]!=null)c[x.sev]++});
+    const tag=s.empty?'<span class="pill mut">kosong</span>':s.autoExclude?'<span class="pill warn" title="Seluruh karyawannya juga ada di sheet '+esc(s.dupOf)+'">duplikat '+esc(s.dupOf)+'</span>':'';
+    h+='<tr class="'+(on?'':'off')+'"><td><input type="checkbox" data-s="'+esc(s.name)+'" '+(on?'checked':'')+' aria-label="Ikutkan '+esc(s.name)+'"></td><td>'+esc(s.name)+' '+tag+'</td><td>'+s.headcount+'</td><td>'+s.manDays+'</td><td>'+fmt(s.avgPerPerson)+'</td><td class="hl">'+fmt(s.avgActive)+'</td><td class="hl">'+fmt(s.avgCal)+'</td><td>'+s.activeDays+' / '+s.D+'</td><td>'+(s.max.v||0)+'</td><td>'+(c.bad?'<span class="pill bad">'+c.bad+'</span>':'')+(c.warn?'<span class="pill warn">'+c.warn+'</span>':'')+(!c.bad&&!c.warn?'<span class="pill ok">bersih</span>':'')+'</td></tr>';
+  });
+  if(A)h+='<tr class="tot"><td></td><td>TOTAL (sheet tercentang)</td><td>'+A.headcount+'</td><td>'+A.manDays+'</td><td>'+fmt(A.avgPerPerson)+'</td><td class="hl">'+fmt(A.avgActive)+'</td><td class="hl">'+fmt(A.avgCal)+'</td><td>'+A.activeDays+' / '+A.days+'</td><td>'+A.max.v+'</td><td></td></tr>';
+  $('tbl').innerHTML=h+'</tbody></table>';
+
+  const bs=sel().filter(s=>!s.empty).map(s=>[s.name,basis==='cal'?s.avgCal:s.avgActive]).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...bs.map(x=>x[1]));
+  $('bars').innerHTML=bs.length?bs.map(x=>'<div class="hb"><span title="'+esc(x[0])+'">'+esc(x[0])+'</span><div class="tr"><i style="width:'+(x[1]/mx*100).toFixed(1)+'%"></i></div><b>'+fmt(x[1])+'</b></div>').join(''):'<p class="note">Belum ada data.</p>';
+  document.querySelectorAll('#basis button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===basis));
+
+  const ds=$('dsel');ds.innerHTML='<option value="__all">Semua sheet tercentang</option>'+R.sheets.filter(s=>!s.empty).map(s=>'<option value="'+esc(s.name)+'"'+(s.name===dsel?' selected':'')+'>'+esc(s.name)+'</option>').join('');
+  if(dsel==='__all')ds.value='__all';
+  drawDaily();drawAudit();drawDetail();
+}
+
+function drawDaily(){
+  const src=dsel==='__all'?E.aggregate(sel()):R.sheets.find(s=>s.name===dsel);
+  if(!src){$('daily').innerHTML='<p class="note">Belum ada data.</p>';return}
+  const base=R.sheets[0],lab=dayLabels(base),d=src.daily,mx=Math.max(1,...d),W=620,H=210,L=28,B=26,bw=(W-L)/d.length;
+  let g='';[0,.5,1].forEach(f=>{const y=H-B-(H-B-12)*f;g+='<line x1="'+L+'" x2="'+W+'" y1="'+y+'" y2="'+y+'"/><text x="2" y="'+(y+3)+'">'+Math.round(mx*f)+'</text>'});
+  d.forEach((v,i)=>{const h=(H-B-12)*v/mx,x=L+i*bw;
+    g+='<rect class="'+(v>0?'b':'z')+'" x="'+(x+1)+'" y="'+(H-B-(v>0?h:1))+'" width="'+(bw-2)+'" height="'+(v>0?h:1)+'" rx="2"><title>'+esc(lab[i]||'')+': '+v+' orang</title></rect>';
+    if(d.length<=31)g+='<text x="'+(x+bw/2)+'" y="'+(H-12)+'" text-anchor="middle">'+(base.days[i])+'</text>'});
+  const st=E.stats(d);
+  $('daily').innerHTML='<svg class="ch" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Grafik MP per hari">'+g+'</svg><p class="note" style="margin:6px 0 0">Tertinggi '+st.max.v+' orang ('+esc(lab[st.max.i]||'-')+'), terendah di hari kerja '+st.minActive.v+' orang, '+st.activeDays+' dari '+st.days+' hari ada pekerjanya.</p>';
+}
+
+const LBL={a:'Sel',name:'Nama',day:'Tanggal',sheet:'Nilai di sheet',hitung:'Hitung ulang',cc:'Cost center',kolom:'Kolom',rumus:'Rumus',baris:'Jangkauan rumus',seharusnya:'Seharusnya',v:'Nilai',departemen:'Departemen',hasil:'Hasil',teks:'Isi',manDays:'Hari-orang',row:'Baris'};
+const exLine=o=>Object.keys(o).map(k=>(LBL[k]||k)+': '+esc(o[k])).join(' &middot; ');
+
+function drawAudit(){
+  const ok={};R.passed.forEach(p=>{(ok[p.title.replace(/\([^)]*\)/g,'').trim()]=ok[p.title.replace(/\([^)]*\)/g,'').trim()]||[]).push(p.sheet)});
+  let h='<h2>Validasi audit</h2><p>Setiap angka dihitung ulang dari kolom tanggal lalu dibandingkan dengan total dan rumus yang ada di Excel.</p>';
+  h+=R.grouped.length?R.grouped.map(g=>'<details class="f"><summary><span class="pill '+g.sev+'">'+SEV[g.sev]+'</span><span class="t">'+esc(g.title)+'<span class="sh">'+esc(g.sheets.join(', '))+'</span></span></summary><div class="body">'+(g.detail?'<div>'+esc(g.detail)+'</div>':'')+(g.examples.length?'<ul>'+g.examples.map(e=>'<li>'+exLine(e)+'</li>').join('')+'</ul>':'')+(g.sheets.length>1&&g.examples.length?'<div>Contoh diambil dari sheet '+esc(g.sheets[0])+'.</div>':'')+'</div></details>').join(''):'<p class="note">Tidak ada temuan.</p>';
+  const ks=Object.keys(ok);
+  h+='<details class="f"><summary><span class="pill ok">Lolos</span><span class="t">'+R.passed.length+' pemeriksaan lolos ('+ks.length+' jenis)</span></summary><div class="body"><ul>'+ks.map(k=>'<li>'+esc(k)+' <span class="sh">'+esc(ok[k].join(', '))+'</span></li>').join('')+'</ul></div></details>';
+  $('audit').innerHTML=h;
+}
+
+function drawDetail(){
+  const tb=(head,rows)=>'<div class="scroll"><table><thead><tr>'+head.map((x,i)=>'<th style="text-align:'+(i?'right':'left')+'">'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((x,i)=>'<td style="text-align:'+(i?'right':'left')+';width:auto">'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+  $('detail').innerHTML=R.sheets.filter(s=>!s.empty).map(s=>{
+    const lab=dayLabels(s),emp=s.employees.slice().sort((a,b)=>b.manDays-a.manDays);
+    return '<details class="dt"><summary>'+esc(s.name)+' &middot; '+s.headcount+' orang &middot; rata-rata '+fmt(s.avgActive)+' MP per hari kerja</summary><div class="dtb">'
+    +'<div><h3>Per cost center tempat bekerja</h3>'+tb(['Cost center','Hari-orang','MP/hari kerja','MP/hari kalender'],s.byCC.map(c=>[esc(c.label),c.manDays,fmt(c.avgActive),fmt(c.avgCal)]))+'</div>'
+    +'<div><h3>Per DL / IDL</h3>'+tb(['Jenis','Orang','Hari-orang','MP/hari kerja'],s.byDL.map(c=>[esc(c.label),c.heads,c.manDays,fmt(c.avgActive)]))+(s.byShift.length?'<h3 style="margin-top:10px">Per shift</h3>'+tb(['Shift','Hari-orang'],s.byShift.map(c=>[esc(c.label),c.manDays])):'')+'</div>'
+    +'</div><h3 style="font-size:.78rem;color:var(--mute);margin:8px 0 4px">MP per tanggal</h3><div class="strip">'+s.daily.map((v,i)=>'<div class="'+(v>0?'on':'')+'" title="'+esc(lab[i])+': '+v+' orang">'+v+'</div>').join('')+'</div>'
+    +'<h3 style="font-size:.78rem;color:var(--mute);margin:10px 0 4px">Karyawan ('+emp.length+')</h3><div class="scroll" style="max-height:260px;overflow-y:auto">'+tb(['Nama','Cost center','DL/IDL','Hari kerja','Hari-orang'],emp.map(e=>[esc(e.name),esc(e.cc||'-'),esc(e.dl||'-'),e.activeDays,e.manDays]))+'</div></details>';
+  }).join('');
+}
+
+function csv(){
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"',L=[];
+  L.push(['Sheet','Orang (MP)','Hari-orang','Hari kerja per orang','MP per hari kerja','MP per hari kalender','Hari aktif','Jumlah hari','MP tertinggi','Ikut total'].map(q).join(';'));
+  R.sheets.forEach(s=>L.push([s.name,s.headcount,s.manDays,fmt(s.avgPerPerson),fmt(s.avgActive),fmt(s.avgCal),s.activeDays,s.D,s.max.v,incl.has(s.name)?'ya':'tidak'].map(q).join(';')));
+  const A=E.aggregate(sel());if(A)L.push(['TOTAL tercentang',A.headcount,A.manDays,fmt(A.avgPerPerson),fmt(A.avgActive),fmt(A.avgCal),A.activeDays,A.days,A.max.v,''].map(q).join(';'));
+  L.push('');L.push(['Tingkat','Temuan','Sheet'].map(q).join(';'));
+  R.grouped.forEach(g=>L.push([SEV[g.sev],g.title,g.sheets.join(', ')].map(q).join(';')));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='hasil-validasi-manpower.csv';a.click();
+}
+
+$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';handle(f)};
+$('pick').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}});
+$('csv').onclick=csv;
+$('tbl').addEventListener('change',e=>{const n=e.target.dataset.s;if(!n)return;e.target.checked?incl.add(n):incl.delete(n);draw()});
+$('basis').addEventListener('click',e=>{const b=e.target.dataset&&e.target.dataset.b;if(b){basis=b;draw()}});
+$('dsel').onchange=e=>{dsel=e.target.value;drawDaily()};
+const dz=$('drop');
+['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();$('empty').classList.add('over')}));
+['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();$('empty').classList.remove('over')}));
+dz.addEventListener('drop',e=>handle(e.dataTransfer.files[0]));
+</script>
+</body>
+</html>
