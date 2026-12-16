@@ -13,6 +13,7 @@ import pandas as pd
 import streamlit as st
 
 import calc as C
+import store
 from calc import idn
 
 st.set_page_config(page_title="Kalkulator Man Hour dan USD per KG", page_icon="🧮", layout="wide")
@@ -30,12 +31,36 @@ def table(df):
 
 
 def num(label, key, step, fmt="%.2f", help=None, container=st):
-    return container.number_input(label, min_value=0.0, value=0.0, step=step, format=fmt, key=key, help=help)
+    st.session_state.setdefault(key, 0.0)
+    return container.number_input(label, min_value=0.0, step=step, format=fmt, key=key, help=help)
 
 
 # ------------------------------------------------------------------ judul
 st.markdown("### 🧮 Kalkulator Man Hour dan USD per KG")
 st.caption("Isi langkah 1 sampai 4. Hasil MAN HOUR per KG dan USD per KG muncul otomatis di bagian bawah.")
+
+def muat_data():
+    f = st.session_state.get("file_data")
+    if f is None:
+        return
+    try:
+        data = store.loads(f.getvalue())
+    except ValueError:
+        st.session_state["pesan"] = ("error", "File tidak bisa dibuka. Pilih file .json hasil tombol Simpan data.")
+        return
+    for k in store.KEYS:           # isian yang tidak ada di file kembali ke awal
+        st.session_state.pop(k, None)
+    st.session_state.update(data)
+    st.session_state["pesan"] = ("success", "Data dari %s sudah dibuka." % f.name)
+
+
+with st.container(border=True):
+    st.markdown("**Simpan dan buka data**")
+    st.file_uploader("Buka data yang sudah disimpan (.json)", type=["json"], key="file_data", on_change=muat_data)
+    if "pesan" in st.session_state:
+        jenis, teks = st.session_state.pop("pesan")
+        getattr(st, jenis)(teks)
+    tempat_simpan = st.container()   # diisi setelah semua isian terbaca
 
 if st.button("Reset semua isian"):
     for k in [k for k in st.session_state if k.split("_")[0] in ("ton", "mp", "price", "kurs", "manual")]:
@@ -48,11 +73,14 @@ dm, dy = (today.month, today.year) if today.day > 20 else ((today.month - 1, tod
 with st.container(border=True):
     st.markdown("**Periode cut-off perusahaan** (tanggal 21 bulan sebelumnya sampai tanggal 20)")
     c1, c2, c3 = st.columns([2, 1, 2])
-    month = c1.selectbox("Bulan akhir periode (tanggal 20)", list(range(1, 13)), index=dm - 1, format_func=lambda m: C.MONTHS[m - 1], key="period_month")
-    year = int(c2.number_input("Tahun", min_value=2020, max_value=2100, value=dy, step=1, key="period_year"))
+    st.session_state.setdefault("period_month", dm)
+    st.session_state.setdefault("period_year", dy)
+    month = c1.selectbox("Bulan akhir periode (tanggal 20)", list(range(1, 13)), format_func=lambda m: C.MONTHS[m - 1], key="period_month")
+    year = int(c2.number_input("Tahun", min_value=2020, max_value=2100, step=1, key="period_year"))
     start, end, days = C.period_for_cutoff(year, month)
     if c3.checkbox("Ubah jumlah hari manual", key="manual_days"):
-        days = int(c3.number_input("Jumlah hari periode", min_value=1, max_value=366, value=days, step=1, key="manual_days_val"))
+        st.session_state.setdefault("manual_days_val", days)
+        days = int(c3.number_input("Jumlah hari periode", min_value=1, max_value=366, step=1, key="manual_days_val"))
     st.info("Periode: **%d %s %d sampai %d %s %d = %d hari**" % (start.day, C.MON3[start.month - 1], start.year, end.day, C.MON3[end.month - 1], end.year, days))
 
 # ------------------------------------------------------------------ 1. tonase
@@ -170,3 +198,7 @@ for title, d in (("Rata-rata MP", df2), ("MAN HOUR per KG", df5), ("Kebalikan (j
     L += [";".join(q(v) for v in row) for row in d.itertuples(index=False)]
     L.append("")
 st.download_button("⬇️ Unduh hasil (CSV)", ("\ufeff" + "\r\n".join(L)).encode("utf-8"), file_name="hasil-man-hour-usd-per-kg.csv", mime="text/csv")
+
+tempat_simpan.download_button("💾 Simpan data", store.dumps(st.session_state),
+                              file_name="data-%d-%02d.json" % (year, month), mime="application/json")
+tempat_simpan.caption("Simpan setelah selesai mengisi. File tersimpan di perangkat Anda dan bisa dibuka lagi kapan pun.")
