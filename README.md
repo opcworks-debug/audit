@@ -1,101 +1,68 @@
-# Engine Validasi Alokasi Manpower (Streamlit)
+# Kalkulator Man Hour dan USD per KG (Streamlit)
 
-Unggah file Excel Alokasi Manpower (periode 21 sampai 20). Aplikasi langsung menampilkan
-**rata-rata manpower per sheet** dari kolom tanggal, lalu **memvalidasi** total dan rumus seperti auditor.
+Aplikasi input manual. Isi tonase, jumlah MP, Total Price, dan kurs; hasil MAN HOUR per KG dan
+USD per KG muncul otomatis.
 
 ## Isi proyek
 | File | Fungsi |
 |---|---|
 | `app.py` | Tampilan Streamlit |
-| `engine.py` | Mesin hitung dan validasi (Python murni, bisa dites tanpa Streamlit) |
-| `requirements.txt` | Library yang dipasang otomatis oleh Streamlit |
-| `.streamlit/config.toml` | Pengaturan (batas unggah 50 MB) |
-| `tests/run_engine.py` | Uji lewat terminal |
+| `calc.py` | Seluruh rumus (Python murni, mudah diuji) |
+| `requirements.txt` | Library: streamlit dan pandas |
+| `tests/test_calc.py` | Uji rumus: `python -m unittest discover -s tests -v` |
+| `.streamlit/config.toml` | Pengaturan |
 
-## Rumus
-- **Hari-orang**: jumlah seluruh tanda 1 di kolom tanggal (semua cost center dan shift)
-- **MP per hari**: hari-orang pada satu tanggal
-- **Rata-rata MP per hari kerja**: hari-orang / jumlah hari yang MP-nya lebih dari 0
-- **Rata-rata MP per hari kalender**: hari-orang / jumlah hari periode
-- **Hari kerja per orang**: hari-orang / jumlah orang
+## Fitur dan rumus
+| No | Fitur | Rumus |
+|---|---|---|
+| 1 | Input tonase Produksi dan Cost Control (KG) | Selisih = Produksi dikurangi Cost Control (juga dalam persen terhadap Produksi) |
+| 2 | Input total MP: FTC, MG, Pult, BMC SMC, Roofing, Assembly | Rata-rata MP = total MP / jumlah hari periode cut-off |
+| 3 | Input Total Price (Rp) per field yang sama | - |
+| 4 | Input kurs dolar (Rp per 1 USD) | - |
+| 5 | MAN HOUR per KG | Tonase / (MP x 173), MP = rata-rata MP dari langkah 2 |
+| 6 | USD per KG | Total Price / tonase / kurs |
 
----
+Periode cut-off: tanggal 21 bulan sebelumnya sampai tanggal 20 bulan terpilih. Jumlah hari dihitung
+otomatis (contoh: 21 Okt sampai 20 Nov 2026 = 31 hari) dan bisa diubah manual.
 
-# LANGKAH 1. Siapkan akun dan file
-1. Punya akun GitHub (gratis di https://github.com/signup).
-2. Ekstrak file `manpower-audit-streamlit.zip` di komputer Anda. Hasilnya satu folder berisi
-   `app.py`, `engine.py`, `requirements.txt`, `README.md`, folder `tests`, dan folder `.streamlit`.
-   (Folder `.streamlit` dan file `.gitignore` berawalan titik, jadi bisa tersembunyi. Windows: menu
-   *View > Hidden items*. Mac: tekan `Cmd + Shift + .`.)
-
-# LANGKAH 2. Buat repositori baru di GitHub
-1. Login ke GitHub, klik tanda **+** di kanan atas, pilih **New repository**.
-2. **Repository name**: `manpower-audit-streamlit` (boleh nama lain, tanpa spasi).
-3. Pilih **Public** (paling mudah untuk Streamlit gratis) atau **Private**.
-4. **Jangan** centang "Add a README file", "Add .gitignore", atau "Choose a license".
-5. Klik **Create repository**.
-
-# LANGKAH 3. Unggah file ke GitHub
-1. Di halaman repositori yang baru kosong, klik link **uploading an existing file**
-   (di kalimat "Get started by creating a new file or uploading an existing file").
-2. Buka folder hasil ekstrak, pilih **seluruh isinya** (Ctrl+A), lalu seret ke kotak unggah.
-   Isi yang diseret: `app.py`, `engine.py`, `requirements.txt`, `README.md`, `.gitignore`,
-   folder `tests` dan folder `.streamlit`.
-3. Tunggu sampai semua file muncul di daftar, lalu klik **Commit changes**.
-4. Cek halaman repositori. `app.py`, `engine.py`, dan `requirements.txt` harus tampil di
-   **halaman paling depan** (bukan di dalam folder lain). Ini yang paling sering salah.
-
-> Jangan mengunggah file Excel data ke repositori. Isi file Excel adalah data internal.
-
-# LANGKAH 4. Pasang di Streamlit Community Cloud (gratis)
-1. Buka https://share.streamlit.io lalu klik **Continue with GitHub** (login dengan akun GitHub yang sama).
-2. Jika diminta, klik **Authorize** agar Streamlit boleh membaca repositori Anda.
-   Jika repositori **Private**, beri izin akses ke repositori itu saat diminta.
-3. Klik **Create app** (atau **New app**), lalu pilih untuk memasang dari repositori GitHub.
-4. Isi formulir:
-   - **Repository**: `NAMAANDA/manpower-audit-streamlit`
-   - **Branch**: `main`
-   - **Main file path**: `app.py`
-   - **App URL** (opsional): misalnya `manpower-audit`
-5. Klik **Deploy**. Tunggu 1 sampai 3 menit sambil Streamlit memasang library. Setelah selesai,
-   aplikasi terbuka otomatis di alamat `https://NAMA.streamlit.app`.
-6. Klik **Pilih file / Browse files**, unggah file Excel Anda, dan hasilnya langsung muncul.
-
-Nama tombol di share.streamlit.io bisa sedikit berbeda dari tulisan di atas, tetapi isian
-Repository, Branch, dan Main file path selalu ada.
-
-## Memperbarui aplikasi nanti
-Ganti file di GitHub (buka file, klik ikon pensil, ubah, **Commit changes**). Streamlit otomatis
-memperbarui aplikasi dalam beberapa menit.
-
-## Privasi dan akses
-- Di Streamlit Community Cloud, file yang Anda unggah dikirim ke server Streamlit untuk diproses
-  selama sesi. Aplikasi ini tidak menyimpannya.
-- Aplikasi gratis dari repositori Public bisa dibuka siapa saja yang tahu alamatnya. Untuk
-  membatasi, buka menu **Share** pada aplikasi di share.streamlit.io dan atur siapa yang boleh
-  melihat (opsi yang tersedia dapat bergantung pada akun Anda).
-- Untuk data yang tidak boleh keluar dari perusahaan, jalankan di komputer/server sendiri (bagian di bawah).
-
-## Jika bermasalah
-| Gejala | Penyebab dan solusi |
-|---|---|
-| `ModuleNotFoundError: engine` | `engine.py` tidak ada di halaman depan repositori. Unggah ulang ke root. |
-| `ModuleNotFoundError: openpyxl` atau `streamlit` | `requirements.txt` hilang atau salah tempat. Pastikan di root. |
-| "Gagal membaca file" | File bukan .xlsx, rusak, atau sheet input tidak berformat sama dengan file sumber. |
-| Aplikasi "went to sleep" | Aplikasi gratis tidur bila lama tidak dibuka. Klik **Yes, get this app back up**. |
-| Deploy gagal | Buka **Manage app** (kanan bawah) lalu lihat log merah. Kirim isi log ke pembuat. |
+Catatan satuan: tonase dalam KG, Total Price dalam Rupiah, kurs dalam Rp per USD.
+Karena tonase hanya ada dua (Produksi dan Cost Control), setiap hasil ditampilkan untuk kedua dasar tonase.
+Nilai per field pada langkah 5 memakai MP field itu, sedangkan baris TOTAL memakai total rata-rata MP semua field.
 
 ---
+
+# Memperbarui repositori GitHub yang sudah ada
+Streamlit akan memperbarui aplikasi otomatis setelah file di GitHub berubah.
+
+1. Ekstrak `manhour-cost-streamlit.zip` di komputer.
+2. **Hapus file lama yang tidak dipakai lagi**: `engine.py` dan `tests/run_engine.py`.
+   - Cara cepat: buka alamat `https://github.com/NAMAANDA/NAMAREPO/delete/main/engine.py`,
+     gulir ke bawah, klik **Commit changes**. Ulangi dengan `.../delete/main/tests/run_engine.py`.
+   - Atau: klik nama file di GitHub, klik ikon titik tiga (⋯) di kanan atas kotak file, pilih **Delete file**.
+3. **Unggah file baru**: buka `https://github.com/NAMAANDA/NAMAREPO/upload/main`, seret seluruh isi folder
+   hasil ekstrak (`app.py`, `calc.py`, `requirements.txt`, `README.md`, `.gitignore`, folder `tests`,
+   folder `.streamlit`). File dengan nama yang sama akan tertimpa. Klik **Commit changes**.
+4. Pastikan `app.py`, `calc.py`, dan `requirements.txt` ada di halaman depan repositori.
+5. Tunggu 1 sampai 2 menit lalu muat ulang alamat aplikasi Streamlit Anda. Jika masih tampilan lama,
+   buka aplikasi, klik **Manage app** (kanan bawah), lalu pilih **Reboot app**.
+
+# Membuat repositori baru (jika mau terpisah dari yang lama)
+1. GitHub: **+** di kanan atas, **New repository**, beri nama, jangan centang README, **Create repository**.
+2. Klik **uploading an existing file**, seret seluruh isi folder hasil ekstrak, **Commit changes**.
+3. Buka https://share.streamlit.io, **Create app**, pilih repositori itu, Branch `main`,
+   Main file path `app.py`, klik **Deploy**.
 
 # Menjalankan di komputer sendiri
 ```bash
 python -m venv .venv
 .venv\Scripts\activate            # Mac/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-streamlit run app.py              # buka http://localhost:8501
+streamlit run app.py
 ```
 
-# Uji lewat terminal
-```bash
-python tests/run_engine.py path/ke/file.xlsx
-```
+# Jika bermasalah
+| Gejala | Solusi |
+|---|---|
+| `ModuleNotFoundError: calc` | `calc.py` belum ada di halaman depan repositori. Unggah ke root. |
+| Masih tampil aplikasi lama | **Manage app** lalu **Reboot app**, atau tunggu beberapa menit. |
+| Deploy gagal | **Manage app**, lihat log merah. |
