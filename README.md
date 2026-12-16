@@ -3,10 +3,24 @@
 Aplikasi input manual. Isi tonase, jumlah MP, Total Price, dan kurs; hasil MAN HOUR per KG dan
 USD per KG muncul otomatis.
 
-## Simpan dan buka data
-Klik **Simpan data** untuk mengunduh isian sebagai file `.json` (nama `data-tahun-bulan.json`).
-Untuk membukanya lagi, pilih file itu di **Buka data yang sudah disimpan**.
-Data tidak disimpan di server.
+## Simpan dan riwayat
+Klik **Simpan ke server**. Setiap simpan menjadi satu baris riwayat (data lama tidak ditimpa).
+Bagian **Riwayat** di bawah menampilkan tabel, grafik per periode, dan tombol untuk membuka data lama.
+
+### Menyimpan ke GitHub (sekali saja)
+1. Buat repo baru yang **Private**, misalnya `manhour-data`, dan centang **Add a README file**.
+2. GitHub: foto profil, **Settings**, **Developer settings**, **Personal access tokens**, **Fine-grained tokens**, **Generate new token**.
+   Pilih **Only select repositories** (repo data saja), lalu **Permissions**, **Contents: Read and write**.
+3. Di Streamlit Cloud: **Manage app**, **Settings**, **Secrets**, isi:
+```toml
+GITHUB_REPO = "NAMAANDA/manhour-data"
+GITHUB_TOKEN = "github_pat_xxxx"
+APP_PASSWORD = "buat-kata-sandi-sendiri"
+```
+Jangan pernah mengunggah token ke GitHub. `APP_PASSWORD` mengunci aplikasi supaya orang lain tidak bisa melihat data.
+Token punya tanggal kedaluwarsa; jika habis, buat yang baru dan ganti di Secrets.
+
+Di komputer atau server sendiri tanpa token, data disimpan di `riwayat.json` di folder aplikasi.
 
 ## Isi proyek
 | File | Fungsi |
@@ -14,6 +28,7 @@ Data tidak disimpan di server.
 | `app.py` | Tampilan Streamlit |
 | `calc.py` | Seluruh rumus (Python murni, mudah diuji) |
 | `store.py` | Simpan dan buka isian |
+| `db.py`, `history.py` | Riwayat di server |
 | `requirements.txt` | Library: streamlit dan pandas |
 | `tests/test_calc.py` | Uji rumus: `python -m unittest discover -s tests -v` |
 | `.streamlit/config.toml` | Pengaturan |
@@ -48,9 +63,9 @@ Streamlit akan memperbarui aplikasi otomatis setelah file di GitHub berubah.
      gulir ke bawah, klik **Commit changes**. Ulangi dengan `.../delete/main/tests/run_engine.py`.
    - Atau: klik nama file di GitHub, klik ikon titik tiga (⋯) di kanan atas kotak file, pilih **Delete file**.
 3. **Unggah file baru**: buka `https://github.com/NAMAANDA/NAMAREPO/upload/main`, seret seluruh isi folder
-   hasil ekstrak (`app.py`, `calc.py`, `store.py`, `requirements.txt`, `README.md`, `.gitignore`, folder `tests`,
+   hasil ekstrak (`app.py`, `calc.py`, `store.py`, `db.py`, `history.py`, `requirements.txt`, `README.md`, `.gitignore`, folder `tests`,
    folder `.streamlit`). File dengan nama yang sama akan tertimpa. Klik **Commit changes**.
-4. Pastikan `app.py`, `calc.py`, `store.py`, dan `requirements.txt` ada di halaman depan repositori.
+4. Pastikan `app.py`, `calc.py`, `store.py`, `db.py`, `history.py`, dan `requirements.txt` ada di halaman depan repositori.
 5. Tunggu 1 sampai 2 menit lalu muat ulang alamat aplikasi Streamlit Anda. Jika masih tampilan lama,
    buka aplikasi, klik **Manage app** (kanan bawah), lalu pilih **Reboot app**.
 

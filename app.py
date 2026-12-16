@@ -13,6 +13,8 @@ import pandas as pd
 import streamlit as st
 
 import calc as C
+import db
+import history
 import store
 from calc import idn
 
@@ -39,6 +41,42 @@ def num(label, key, step, fmt="%.2f", help=None, container=st):
 st.markdown("### 🧮 Kalkulator Man Hour dan USD per KG")
 st.caption("Isi langkah 1 sampai 4. Hasil MAN HOUR per KG dan USD per KG muncul otomatis di bagian bawah.")
 
+def rahasia(nama):
+    try:
+        return str(st.secrets.get(nama, ""))
+    except FileNotFoundError:
+        return ""
+
+
+sandi = rahasia("APP_PASSWORD")
+if sandi and not st.session_state.get("masuk"):
+    isi = st.text_input("Kata sandi", type="password")
+    if isi != sandi:
+        if isi:
+            st.error("Kata sandi salah.")
+        st.stop()
+    st.session_state["masuk"] = True
+    st.rerun()
+
+riwayat = db.Riwayat(rahasia("GITHUB_REPO"), rahasia("GITHUB_TOKEN"))
+
+
+def terapkan(data, asal):
+    for k in store.KEYS:           # isian yang tidak ada di data kembali ke awal
+        st.session_state.pop(k, None)
+    st.session_state.update(data)
+    st.session_state["pesan"] = ("success", "Data %s sudah dibuka." % asal)
+
+
+def buka_riwayat(row):
+    try:
+        data = store.loads(store.dumps(row["isian"]).encode())
+    except ValueError:
+        st.session_state["pesan"] = ("error", "Data riwayat ini tidak bisa dibuka.")
+        return
+    terapkan(data, "%s (disimpan %s)" % (row["periode"], row["waktu"]))
+
+
 def muat_data():
     f = st.session_state.get("file_data")
     if f is None:
@@ -48,10 +86,7 @@ def muat_data():
     except ValueError:
         st.session_state["pesan"] = ("error", "File tidak bisa dibuka. Pilih file .json hasil tombol Simpan data.")
         return
-    for k in store.KEYS:           # isian yang tidak ada di file kembali ke awal
-        st.session_state.pop(k, None)
-    st.session_state.update(data)
-    st.session_state["pesan"] = ("success", "Data dari %s sudah dibuka." % f.name)
+    terapkan(data, "dari " + f.name)
 
 
 with st.container(border=True):
@@ -199,6 +234,44 @@ for title, d in (("Rata-rata MP", df2), ("MAN HOUR per KG", df5), ("Kebalikan (j
     L.append("")
 st.download_button("⬇️ Unduh hasil (CSV)", ("\ufeff" + "\r\n".join(L)).encode("utf-8"), file_name="hasil-man-hour-usd-per-kg.csv", mime="text/csv")
 
-tempat_simpan.download_button("💾 Simpan data", store.dumps(st.session_state),
-                              file_name="data-%d-%02d.json" % (year, month), mime="application/json")
-tempat_simpan.caption("Simpan setelah selesai mengisi. File tersimpan di perangkat Anda dan bisa dibuka lagi kapan pun.")
+periode = "%d-%02d" % (year, month)
+with tempat_simpan:
+    catatan = st.text_input("Catatan (boleh kosong)", key="catatan", max_chars=200)
+    if st.button("💾 Simpan ke server", type="primary"):
+        isian = {k: st.session_state[k] for k in store.KEYS if k in st.session_state}
+        try:
+            riwayat.simpan(periode, catatan, isian)
+            st.success("Data periode %s sudah disimpan." % periode)
+        except Exception as e:
+            st.error("Gagal menyimpan: %s" % e)
+    if not riwayat.online:
+        st.warning("GitHub belum disambungkan. Data tersimpan di file riwayat.json di server aplikasi, "
+                   "yang di Streamlit Cloud bisa hilang saat aplikasi dimulai ulang. Lihat README.")
+    st.download_button("Unduh cadangan (.json)", store.dumps(st.session_state),
+                       file_name="data-%s.json" % periode, mime="application/json")
+
+# ------------------------------------------------------------------ riwayat
+st.divider()
+st.markdown("### Riwayat")
+try:
+    semua = riwayat.semua()
+except Exception as e:
+    semua = None
+    st.error("Riwayat tidak bisa diambil: %s" % e)
+if semua == []:
+    st.info("Belum ada data tersimpan.")
+if semua:
+    baris = [{"Periode": r["periode"], "Disimpan": r["waktu"], "Catatan": r["catatan"] or "",
+              **history.ringkasan(r["isian"])} for r in semua]
+    st.dataframe(pd.DataFrame(baris), hide_index=True)
+    # grafik memakai simpanan terakhir tiap periode
+    terakhir = {}
+    for r in baris:
+        terakhir.setdefault(r["Periode"], r)
+    grafik = pd.DataFrame([terakhir[p] for p in sorted(terakhir)]).set_index("Periode")
+    for judul in ("Tonase %s (KG)", "MAN HOUR per KG %s", "USD per KG %s"):
+        st.markdown("**%s**" % (judul % "").replace("  ", " ").strip())
+        st.line_chart(grafik[[judul % b for b in BASES]].astype(float))
+    pilih = st.selectbox("Buka data lama", range(len(semua)),
+                         format_func=lambda i: "%s | %s | %s" % (semua[i]["periode"], semua[i]["waktu"], semua[i]["catatan"] or "-"))
+    st.button("Buka data ini", on_click=buka_riwayat, args=(semua[pilih],))
