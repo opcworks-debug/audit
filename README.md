@@ -15,7 +15,7 @@ USD per KG muncul otomatis.
 ## Fitur dan rumus
 | No | Fitur | Rumus |
 |---|---|---|
-| 1 | Input tonase Produksi dan Cost Control (KG), serta tonase per departemen: PULTRUSION, BMC, FTACKLE, ASSY, MG | Selisih = Produksi dikurangi Cost Control (juga persen terhadap Produksi). Total tonase departemen dan selisihnya terhadap Produksi dan Cost Control juga ditampilkan |
+| 1 | Input tonase Produksi dan Cost Control (KG), serta tonase per departemen: PULTRUSION, BMC, FTACKLE, ASSY, MG (masing-masing diisi terpisah untuk Produksi dan Cost Control) | Selisih = Produksi dikurangi Cost Control (juga persen terhadap Produksi). Total tonase departemen dan selisihnya terhadap Produksi dan Cost Control juga ditampilkan |
 | 2 | Input total MP: FTC, MG, Pult, BMC SMC, Roofing, Assembly | Rata-rata MP = total MP / jumlah hari periode cut-off |
 | 3 | Input Total Price (Rp) per field yang sama | - |
 | 4 | Input kurs dolar (Rp per 1 USD) | - |
@@ -28,8 +28,8 @@ otomatis (contoh: 21 Okt sampai 20 Nov 2026 = 31 hari) dan bisa diubah manual.
 Catatan satuan: tonase dalam KG, Total Price dalam Rupiah, kurs dalam Rp per USD.
 Pasangan tonase departemen dengan field MP dan Total Price: FTC = FTACKLE, Pult = PULTRUSION, BMC SMC = BMC, Assembly = ASSY, MG = MG.
 Roofing belum punya tonase departemen, jadi hasilnya tanda -.
-Setiap hasil ditampilkan untuk tiga dasar tonase: tonase departemen (per field), total Produksi, dan total Cost Control.
-Baris TOTAL memakai total rata-rata MP semua field dan total tonase departemen.
+Setiap hasil ditampilkan untuk empat dasar tonase: tonase departemen Produksi, tonase departemen Cost Control, total Produksi, dan total Cost Control.
+Baris TOTAL memakai total rata-rata MP semua field dan total tonase departemen (dihitung terpisah untuk Produksi dan Cost Control).
 
 ---
 
