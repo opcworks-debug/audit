@@ -75,6 +75,15 @@ with st.container(border=True):
     else:
         m3.metric("Keterangan", "Sama", delta_color="off")
 
+    st.markdown("**Tonase per departemen (KG)**")
+    cols = st.columns(5)
+    tdept = {t: num("Tonase %s (KG)" % t, "ton_" + t, 1000.0, container=cols[i]) for i, t in enumerate(C.TONASE_FIELDS)}
+    tsum = sum(tdept.values())
+    d1, d2, d3 = st.columns(3)
+    d1.metric("Total tonase departemen", idn(tsum) + " KG", delta_color="off")
+    d2.metric("Selisih terhadap Produksi", idn(ton["Produksi"] - tsum) + " KG", help="Produksi dikurangi total tonase departemen", delta_color="off")
+    d3.metric("Selisih terhadap Cost Control", idn(ton["Cost Control"] - tsum) + " KG", help="Cost Control dikurangi total tonase departemen", delta_color="off")
+
 # ------------------------------------------------------------------ 2. MP
 with st.container(border=True):
     st.markdown("#### 2. Jumlah MP per field")
@@ -103,14 +112,28 @@ with st.container(border=True):
 # ------------------------------------------------------------------ 5. MAN HOUR per KG
 st.divider()
 st.markdown("### Hasil")
+st.caption("Tonase departemen dipasangkan dengan field MP: FTC = FTACKLE, Pult = PULTRUSION, BMC SMC = BMC, Assembly = ASSY, MG = MG. "
+           "Roofing belum punya tonase, jadi hasilnya tanda -. Baris TOTAL memakai total tonase departemen.")
+
+
+def tdept_of(f):
+    if f == "TOTAL":
+        return tsum
+    k = C.TONASE_OF.get(f)
+    return tdept[k] if k else None
+
+
 st.markdown("#### 5. MAN HOUR per KG")
 st.caption("Rumus: Tonase ÷ (MP × 173). MP adalah rata-rata MP dari langkah 2, 173 adalah jam kerja standar per bulan.")
 rows5, inv5 = [], []
 for f in FIELDS + ["TOTAL"]:
     a_ = avg_tot if f == "TOTAL" else avg[f]
     mpv = sum(mp.values()) if f == "TOTAL" else mp[f]
-    r = {"Field": f, "Total MP": idn(mpv), "Rata-rata MP": idn(a_), "Jam kerja (MP × 173)": idn(C.man_hour(a_))}
-    ri = {"Field": f, "Jam kerja (MP × 173)": idn(C.man_hour(a_))}
+    td = tdept_of(f)
+    r = {"Field": f, "Total MP": idn(mpv), "Rata-rata MP": idn(a_), "Jam kerja (MP × 173)": idn(C.man_hour(a_)),
+         "Tonase departemen (KG)": idn(td) if td is not None else "-",
+         "Tonase departemen ÷ (MP × 173)": idn(C.tonase_per_mh(td or 0, a_), 4)}
+    ri = {"Field": f, "Jam kerja (MP × 173)": idn(C.man_hour(a_)), "(MP × 173) ÷ Tonase departemen": idn(C.mh_per_kg(td or 0, a_), 6)}
     for bname in BASES:
         r["Tonase %s ÷ (MP × 173)" % bname] = idn(C.tonase_per_mh(ton[bname], a_), 4)
         ri["(MP × 173) ÷ Tonase %s" % bname] = idn(C.mh_per_kg(ton[bname], a_), 6)
@@ -118,17 +141,21 @@ for f in FIELDS + ["TOTAL"]:
     inv5.append(ri)
 df5, df5i = pd.DataFrame(rows5), pd.DataFrame(inv5)
 table(df5)
-st.caption("Hasil rumus ini menunjukkan **KG per jam-orang** (semakin besar semakin produktif).")
+st.caption("Hasil rumus ini menunjukkan **KG per jam-orang** (semakin besar semakin produktif). "
+           "Kolom Produksi dan Cost Control memakai total tonase masing-masing dibagi MP field.")
 with st.expander("Kebalikannya: jam-orang untuk 1 KG, yaitu (MP × 173) ÷ Tonase"):
     table(df5i)
 
 # ------------------------------------------------------------------ 6. USD per KG
 st.markdown("#### 6. USD per KG")
-st.caption("Rumus: Total Price ÷ tonase ÷ kurs dolar. Nilai per field adalah kontribusi field itu terhadap USD per KG; TOTAL adalah jumlahnya.")
+st.caption("Rumus: Total Price ÷ tonase ÷ kurs dolar. Kolom tonase departemen memakai tonase field itu. "
+           "Kolom Produksi dan Cost Control memakai total tonase, jadi nilai per field adalah kontribusinya dan TOTAL adalah jumlahnya.")
 rows6 = []
 for f in FIELDS + ["TOTAL"]:
     pr = price_tot if f == "TOTAL" else price[f]
-    r = {"Field": f, "Total Price (Rp)": idn(pr, 0), "Total Price (USD)": idn(pr / kurs if kurs > 0 else None)}
+    td = tdept_of(f)
+    r = {"Field": f, "Total Price (Rp)": idn(pr, 0), "Total Price (USD)": idn(pr / kurs if kurs > 0 else None),
+         "USD per KG (tonase departemen)": idn(C.usd_per_kg(pr, td or 0, kurs), 4)}
     for bname in BASES:
         r["USD per KG (tonase %s)" % bname] = idn(C.usd_per_kg(pr, ton[bname], kurs), 4)
     rows6.append(r)
@@ -137,20 +164,21 @@ table(df6)
 
 # ------------------------------------------------------------------ ringkasan
 st.markdown("#### Ringkasan")
-cA, cB = st.columns(2)
-for col, bname in zip((cA, cB), BASES):
+bases3 = [("total tonase departemen", tsum), ("Produksi", ton["Produksi"]), ("Cost Control", ton["Cost Control"])]
+for col, (bname, tv) in zip(st.columns(3), bases3):
     with col:
         st.markdown("**Dasar tonase %s**" % bname)
         x, y = st.columns(2)
-        x.metric("MAN HOUR per KG", idn(C.tonase_per_mh(ton[bname], avg_tot), 4), help="Tonase ÷ (MP × 173), dengan MP = total rata-rata MP semua field", delta_color="off")
-        y.metric("USD per KG", idn(C.usd_per_kg(price_tot, ton[bname], kurs), 4), help="Total Price ÷ tonase ÷ kurs", delta_color="off")
-if not (ton["Produksi"] or ton["Cost Control"]) or not avg_tot or not kurs:
+        x.metric("MAN HOUR per KG", idn(C.tonase_per_mh(tv, avg_tot), 4), help="Tonase ÷ (MP × 173), dengan MP = total rata-rata MP semua field", delta_color="off")
+        y.metric("USD per KG", idn(C.usd_per_kg(price_tot, tv, kurs), 4), help="Total Price ÷ tonase ÷ kurs", delta_color="off")
+if not (ton["Produksi"] or ton["Cost Control"] or tsum) or not avg_tot or not kurs:
     st.info("Lengkapi tonase, jumlah MP, Total Price, dan kurs agar semua hasil terisi (tanda - berarti belum bisa dihitung).")
 
 # ------------------------------------------------------------------ unduh
 q = lambda v: '"%s"' % str(v).replace('"', '""')
 L = [";".join(q(x) for x in ["Periode", "%s sampai %s" % (start.isoformat(), end.isoformat()), "Jumlah hari", days]),
      ";".join(q(x) for x in ["Tonase Produksi (KG)", ton["Produksi"], "Tonase Cost Control (KG)", ton["Cost Control"], "Selisih (KG)", sel]),
+     ";".join(q(x) for t in C.TONASE_FIELDS for x in ("Tonase %s (KG)" % t, tdept[t])),
      ";".join(q(x) for x in ["Kurs (Rp per USD)", kurs]), ""]
 for title, d in (("Rata-rata MP", df2), ("MAN HOUR per KG", df5), ("Kebalikan (jam per KG)", df5i), ("USD per KG", df6)):
     L.append(q(title))

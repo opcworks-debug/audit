@@ -4,6 +4,9 @@ from datetime import date
 FIELDS = ["FTC", "MG", "Pult", "BMC SMC", "Roofing", "Assembly"]
 HOURS_PER_MONTH = 173          # jam kerja standar per orang per bulan
 BASES = ["Produksi", "Cost Control"]   # dua sumber tonase
+TONASE_FIELDS = ["PULTRUSION", "BMC", "FTACKLE", "ASSY", "MG"]   # tonase per departemen
+# pasangan field MP/Total Price dengan field tonase departemen (Roofing belum punya tonase)
+TONASE_OF = {"FTC": "FTACKLE", "MG": "MG", "Pult": "PULTRUSION", "BMC SMC": "BMC", "Assembly": "ASSY"}
 MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
 MON3 = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
 
